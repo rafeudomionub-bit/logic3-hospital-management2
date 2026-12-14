@@ -249,7 +249,7 @@ static void admin_menu(Account *a){
         c=number("Choice: ",0,16);switch(c){
         case 1:create_staff_or_doctor(a,STAFF);break;case 2:create_staff_or_doctor(a,DOCTOR);break;case 3:account_list(a);break;case 4:register_patient(a);break;
         case 5:list_patients(a,NULL);break;case 6:view_appointments(a);break;case 7:beds(a,0);break;case 8:add_bed(a);break;case 9:beds(a,1);break;case 10:release_bed(a);break;
-        case 11:view_prescriptions(a);break;case 12:view_tests(a);break;case 13:test_result(a);break;case 14:view_bills(a);break;case 15:make_bill(a);break;
+        case 11:view_prescriptions(a);break;case 12:view_tests(a);break;case 13:test_result(a);break;case 14:view_bills(a);break;case 15:make_bill(a);break;case 16:deactivate_account(a);break;
         }}while(c);
 }
 static void staff_menu(Account *a){
