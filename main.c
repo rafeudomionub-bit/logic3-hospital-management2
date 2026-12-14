@@ -135,7 +135,7 @@ static void register_patient(const Account *actor){
 }
 static void list_patients(const Account *a,const char *only){
     FILE *f=fopen(PATIENTS_FILE,"rb");Patient p;char q[24];int c=0;
-    if(!f){puts("No patients.");return;} if(!only){input("Patient ID (blank for all): ",q,sizeof q);}else snprintf(q,sizeof q,"%s",only);
+    if(!f){puts("No patients.");return;} if(a->role==DOCTOR){input("Enter exact Patient Hospital ID: ",q,sizeof q);if(!q[0]){fclose(f);puts("Patient ID is required for doctor lookup.");return;}}else if(!only){input("Patient ID (blank for all): ",q,sizeof q);}else snprintf(q,sizeof q,"%s",only);
     while(fread(&p,sizeof p,1,f)==1)if(p.active && (!q[0]||!strcmp(q,p.id))){printf("%s | %s | age %d | %s | phone %s | %s\n",p.id,p.name,p.age,p.gender,p.phone,p.admitted?"Admitted":"Not admitted");c++;}
     fclose(f);if(!c)puts("No matching patient record.");
 }
@@ -174,14 +174,14 @@ static void test_request(const Account *a){
     MedicalTest t;FILE *f;char n[NAME_LEN];memset(&t,0,sizeof t);
     if(a->role==PATIENT)strcpy(t.patientId,a->patientId);else input("Patient Hospital ID: ",t.patientId,sizeof t.patientId);
     if(!patient_name(t.patientId,n,sizeof n)){puts("Patient not found.");return;}
-    strcpy(t.doctor,a->username);input("Test name: ",t.testName,sizeof t.testName);if(!t.testName[0])return;
+    if(a->role==PATIENT){input("Preferred doctor username: ",t.doctor,sizeof t.doctor);if(!doctor_exists(t.doctor)){puts("Doctor account not found.");return;}}else strcpy(t.doctor,a->username);input("Test name: ",t.testName,sizeof t.testName);if(!t.testName[0])return;
     strcpy(t.status,"Requested");stamp(t.date,sizeof t.date);snprintf(t.id,sizeof t.id,"TEST-%ld",(long)time(NULL));
     f=fopen(TESTS_FILE,"ab");if(!f){puts("Cannot save test request.");return;}fwrite(&t,sizeof t,1,f);fclose(f);audit(a,"Requested medical test");puts("Test request saved.");
 }
 static void test_result(const Account *a){
     char id[24];FILE *f=fopen(TESTS_FILE,"r+b");MedicalTest t;int ok=0;if(!f){puts("No test requests.");return;}
     input("Test request ID: ",id,sizeof id);
-    while(fread(&t,sizeof t,1,f)==1)if(!strcmp(t.id,id)){
+    while(fread(&t,sizeof t,1,f)==1)if(!strcmp(t.id,id) && (a->role==ADMIN || a->role==STAFF || (a->role==DOCTOR && !strcmp(a->username,t.doctor)))){
         input("Result: ",t.result,sizeof t.result);strcpy(t.status,"Completed");stamp(t.date,sizeof t.date);
         fseek(f,-(long)sizeof t,SEEK_CUR);fwrite(&t,sizeof t,1,f);ok=1;break;
     }fclose(f);if(ok){audit(a,"Entered medical test result");puts("Result saved.");}else puts("Test ID not found.");
