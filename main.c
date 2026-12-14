@@ -228,14 +228,25 @@ static void create_staff_or_doctor(const Account *actor,int role){
     if(!a.name[0]||!a.username[0]||strlen(a.password)<4||account_exists(a.username)){puts("Invalid or duplicate account details.");return;}
     if(save_account(&a)){audit(actor,role==DOCTOR?"Created doctor account":"Created staff account");puts("Account created.");}else puts("Could not save account.");
 }
+static void deactivate_account(const Account *actor){
+    char username[40]; FILE *f=fopen(USERS_FILE,"r+b"); Account x; int ok=0;
+    if(!f){puts("Account database unavailable.");return;}
+    input("Username to deactivate: ",username,sizeof username);
+    if(!strcmp(username,actor->username)){fclose(f);puts("You cannot deactivate your own active admin session.");return;}
+    while(fread(&x,sizeof x,1,f)==1)if(!strcmp(x.username,username)){
+        if(!x.active){puts("Account is already inactive.");break;}
+        x.active=0;fseek(f,-(long)sizeof x,SEEK_CUR);fwrite(&x,sizeof x,1,f);ok=1;break;
+    }
+    fclose(f);if(ok){audit(actor,"Deactivated account");puts("Account deactivated.");}else if(!ok)puts("Username not found.");
+}
 static void account_list(const Account *actor){
     FILE *f=fopen(USERS_FILE,"rb");Account a;if(!f)return;
     while(fread(&a,sizeof a,1,f)==1)printf("%-16s | %-24s | role %d | %s\n",a.username,a.name,a.role,a.active?"Active":"Inactive");
     fclose(f);audit(actor,"Viewed account list");
 }
 static void admin_menu(Account *a){
-    int c;do{line();puts("ADMIN CONTROL PANEL");puts("1 Add staff  2 Add doctor  3 List accounts  4 Register patient");puts("5 View patients  6 View appointments  7 Beds  8 Add bed");puts("9 Allocate bed  10 Discharge/release bed  11 Prescriptions");puts("12 Test records  13 Enter test result  14 Bills  15 Generate bill  0 Logout");
-        c=number("Choice: ",0,15);switch(c){
+    int c;do{line();puts("ADMIN CONTROL PANEL");puts("1 Add staff  2 Add doctor  3 List accounts  4 Register patient");puts("5 View patients  6 View appointments  7 Beds  8 Add bed");puts("9 Allocate bed  10 Discharge/release bed  11 Prescriptions");puts("12 Test records  13 Enter test result  14 Bills  15 Generate bill  16 Deactivate account  0 Logout");
+        c=number("Choice: ",0,16);switch(c){
         case 1:create_staff_or_doctor(a,STAFF);break;case 2:create_staff_or_doctor(a,DOCTOR);break;case 3:account_list(a);break;case 4:register_patient(a);break;
         case 5:list_patients(a,NULL);break;case 6:view_appointments(a);break;case 7:beds(a,0);break;case 8:add_bed(a);break;case 9:beds(a,1);break;case 10:release_bed(a);break;
         case 11:view_prescriptions(a);break;case 12:view_tests(a);break;case 13:test_result(a);break;case 14:view_bills(a);break;case 15:make_bill(a);break;
